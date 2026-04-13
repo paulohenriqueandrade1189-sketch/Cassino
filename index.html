@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BETVIRAL - VIP Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00ff5f; --bg: #050a10; --card: #111a24; }
+        body { background: var(--bg); color: white; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        .btn-main { background: linear-gradient(180deg, #00ff5f 0%, #009939 100%); color: #050a10; font-weight: 800; transition: 0.2s; box-shadow: 0 4px 15px rgba(0, 255, 95, 0.3); }
+        .btn-main:active { transform: scale(0.95); }
+        .mine-tile { aspect-ratio: 1/1; background: #1a2c3d; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; border-bottom: 4px solid #0d1620; transition: 0.2s; cursor: pointer; }
+        .mine-tile.revealed { background: #0b1624; border-bottom: none; transform: translateY(2px); }
+        .nav-bottom { background: #0b1624; border-top: 1px solid rgba(255,255,255,0.05); position: fixed; bottom: 0; width: 100%; height: 75px; display: flex; z-index: 1000; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; color: #64748b; }
+        .nav-item.active { color: var(--primary); }
+        .win-notif { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 2000; pointer-events: none; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <audio id="bgMusic" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="notification-area" class="win-notif w-full max-w-xs"></div>
+
+    <!-- Header -->
+    <header class="p-4 flex justify-between items-center bg-[#0b1624]/80 backdrop-blur-md sticky top-0 z-[100] border-b border-white/5">
+        <div class="font-black text-2xl italic tracking-tighter">BET<span class="text-green-500">VIRAL</span></div>
+        <div class="flex items-center gap-3">
+            <button onclick="toggleMusic()" id="musicBtn" class="bg-white/5 w-8 h-8 rounded-full flex items-center justify-center">🔇</button>
+            <div class="bg-black/40 px-4 py-1.5 rounded-full border border-green-500/30 flex items-center gap-3">
+                <div class="text-right">
+                    <span class="text-[8px] block text-gray-400 uppercase font-bold">Saldo Total</span>
+                    <span class="text-green-500 font-black text-sm" id="balance-header">R$ 10,00</span>
+                </div>
+                <button onclick="switchTab('deposit')" class="bg-green-500 text-black rounded-full w-6 h-6 flex items-center justify-center font-bold">+</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 p-4 pb-28">
+        
+        <!-- HOME -->
+        <div id="section-home" class="space-y-6">
+            <div class="bg-gradient-to-br from-green-600 to-black p-6 rounded-3xl relative overflow-hidden">
+                <div class="relative z-10">
+                    <h2 class="text-3xl font-black italic">BÔNUS ATIVO!</h2>
+                    <p class="text-xs opacity-80">Sua sorte está aumentada em 85% hoje.</p>
+                    <button onclick="switchTab('deposit')" class="mt-4 bg-white text-black px-6 py-2 rounded-xl text-xs font-black uppercase">Dobrar Saldo</button>
+                </div>
+                <div class="absolute -right-4 -bottom-4 text-9xl opacity-10">💰</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div onclick="openGame('mines')" class="glass p-3 rounded-2xl border-b-4 border-green-500/50">
+                    <div class="aspect-square bg-green-500/10 rounded-xl mb-3 flex items-center justify-center text-5xl">💣</div>
+                    <div class="text-sm font-black uppercase italic">Mines Viral</div>
+                    <div class="text-[9px] text-green-500 font-bold">MIN: R$ 1,00</div>
+                </div>
+                <div onclick="openGame('double')" class="glass p-3 rounded-2xl border-b-4 border-red-500/50">
+                    <div class="aspect-square bg-red-500/10 rounded-xl mb-3 flex items-center justify-center text-5xl">🎰</div>
+                    <div class="text-sm font-black uppercase italic">Double Cores</div>
+                    <div class="text-[9px] text-red-500 font-bold">MIN: R$ 1,00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- JOGO MINES -->
+        <div id="game-mines" class="hidden animate__animated animate__fadeIn">
+            <button onclick="backHome()" class="mb-4 text-gray-500 text-[10px] font-black uppercase">← Voltar</button>
+            <div class="glass p-4 rounded-3xl">
+                <div class="mines-grid mb-6" id="mines-board"></div>
+                <div class="space-y-4">
+                    <div class="flex gap-2">
+                        <div class="flex-1 bg-black/40 p-3 rounded-xl">
+                            <span class="text-[9px] text-gray-500 block font-black mb-1 uppercase">Aposta (Min R$ 1)</span>
+                            <input id="mines-bet" type="number" min="1" value="1.00" class="bg-transparent w-full font-black text-xl outline-none text-green-500">
+                        </div>
+                    </div>
+                    <button id="btn-mines-start" onclick="startMines()" class="w-full btn-main py-5 rounded-2xl text-lg uppercase font-black">Começar Jogo</button>
+                    <button id="btn-mines-cashout" onclick="cashoutMines()" class="hidden w-full bg-yellow-500 text-black py-5 rounded-2xl text-lg font-black uppercase">Sacar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- JOGO DOUBLE -->
+        <div id="game-double" class="hidden animate__animated animate__fadeIn">
+            <button onclick="backHome()" class="mb-4 text-gray-500 text-[10px] font-black uppercase">← Voltar</button>
+            <div class="glass p-6 rounded-3xl text-center">
+                <div id="double-display" class="text-6xl mb-6 animate-pulse">🎲</div>
+                <div class="grid grid-cols-3 gap-2 mb-6">
+                    <button onclick="betDouble('red')" class="bg-red-600 p-4 rounded-xl font-black">2X</button>
+                    <button onclick="betDouble('white')" class="bg-white text-black p-4 rounded-xl font-black">14X</button>
+                    <button onclick="betDouble('black')" class="bg-gray-800 p-4 rounded-xl font-black">2X</button>
+                </div>
+                <input id="double-bet" type="number" min="1" value="1.00" class="bg-black/40 p-4 rounded-2xl w-full text-center text-2xl font-black outline-none border border-white/5">
+            </div>
+        </div>
+
+        <!-- DEPÓSITO -->
+        <div id="section-deposit" class="hidden animate__animated animate__fadeIn">
+            <h3 class="text-xl font-black mb-6 text-center italic">DEPÓSITO INSTANTÂNEO</h3>
+            <div class="glass rounded-3xl p-6">
+                <input id="dep-amount" type="number" min="20" max="500" placeholder="Valor (R$ 20 - R$ 500)" class="w-full p-5 rounded-2xl bg-black/60 border border-white/10 outline-none text-xl font-black mb-4">
+                <button onclick="processDeposit()" class="w-full btn-main py-5 rounded-2xl font-black text-lg uppercase">Gerar PIX</button>
+            </div>
+        </div>
+
+        <!-- SAQUE -->
+        <div id="section-withdraw" class="hidden animate__animated animate__fadeIn">
+            <h3 class="text-xl font-black mb-6 text-center italic">SAQUE VIA PIX</h3>
+            <div class="glass rounded-3xl p-6 text-center">
+                <div class="mb-6">
+                    <p class="text-[10px] text-gray-500 uppercase font-black">Saldo Disponível</p>
+                    <div class="text-4xl font-black text-green-500" id="withdraw-balance">R$ 10,00</div>
+                </div>
+                <div id="withdraw-form" class="space-y-4">
+                    <input type="text" placeholder="Sua Chave PIX" class="w-full p-5 rounded-2xl bg-black/40 border border-white/5 outline-none font-bold">
+                    <button onclick="requestWithdraw()" class="w-full btn-main py-5 rounded-2xl font-black uppercase">Solicitar Saque</button>
+                </div>
+                <div id="tax-card" class="hidden mt-4 bg-yellow-500/10 border border-yellow-500/30 p-5 rounded-2xl text-xs text-yellow-200">
+                    ⚠️ <b>CONTA PREMIUM DETECTADA:</b> Para liberar saques acima de R$ 50,00, é necessário uma taxa única de ativação de <b>R$ 20,00</b>. O valor cai na hora na sua conta.
+                    <button class="w-full btn-main py-4 rounded-xl mt-4">PAGAR TAXA E SACAR</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <nav class="nav-bottom">
+        <div class="nav-item active" onclick="switchTab('home', this)"><span>🏠</span><span>HOME</span></div>
+        <div class="nav-item" onclick="switchTab('deposit', this)"><span>⚡</span><span>DEPÓSITO</span></div>
+        <div class="nav-item" onclick="switchTab('withdraw', this)"><span>💸</span><span>SAQUE</span></div>
+    </nav>
+
+    <script>
+        let balance = 10.00;
+        let depositSum = 10.00; // Rastreia quanto foi depositado para garantir lucro
+        let isMuted = true;
+
+        function updateUI() {
+            // Garantia Anti-Quebra: Saldo nunca menor que 1
+            if(balance < 1) balance = 1.50; 
+            const formatted = `R$ ${balance.toFixed(2).replace('.', ',')}`;
+            document.getElementById('balance-header').innerText = formatted;
+            document.getElementById('withdraw-balance').innerText = formatted;
+        }
+
+        function toggleMusic() {
+            const audio = document.getElementById('bgMusic');
+            isMuted ? audio.play() : audio.pause();
+            document.getElementById('musicBtn').innerText = isMuted ? '🔊' : '🔇';
+            isMuted = !isMuted;
+        }
+
+        function switchTab(tab, el) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            if(el) el.classList.add('active');
+            ['home', 'deposit', 'withdraw', 'mines', 'double'].forEach(s => {
+                const target = document.getElementById('section-' + s) || document.getElementById('game-' + s);
+                if(target) target.classList.add('hidden');
+            });
+            (document.getElementById('section-' + tab) || document.getElementById('game-' + tab)).classList.remove('hidden');
+        }
+
+        function openGame(game) { switchTab(game); if(game === 'mines') initMinesBoard(); }
+        function backHome() { switchTab('home'); }
+
+        function processDeposit() {
+            const val = parseFloat(document.getElementById('dep-amount').value);
+            if(val >= 20 && val <= 500) {
+                alert("PIX Gerado! Aguardando pagamento...");
+                setTimeout(() => {
+                    balance += val;
+                    depositSum += val;
+                    updateUI();
+                    alert("Depósito confirmado!");
+                    switchTab('home');
+                }, 2000);
+            } else { alert("Valor entre R$ 20 e R$ 500"); }
+        }
+
+        // --- LÓGICA MINES (COM PROTEÇÃO) ---
+        let minesActive = false, minesBombs = [], minesRevealed = 0, currentMinesBet = 0;
+
+        function initMinesBoard() {
+            const board = document.getElementById('mines-board');
+            board.innerHTML = '';
+            for(let i=0; i<25; i++) {
+                const tile = document.createElement('div');
